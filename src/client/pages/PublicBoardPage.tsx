@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CHILD_COLORS } from "../../shared/constants.ts";
 import { getCurrentWeekStart } from "../../shared/dates.ts";
 import type { PublicBoardResponse } from "../../shared/types.ts";
+import { ConfettiBurst } from "../components/ConfettiBurst.tsx";
 import { RewardsShowcase } from "../components/RewardsShowcase.tsx";
 import { WeeklyBoardGrid } from "../components/WeeklyBoardGrid.tsx";
 import { WeekNavigator } from "../components/WeekNavigator.tsx";
@@ -19,6 +20,7 @@ export function PublicBoardPage({ token, onNavigate }: PublicBoardPageProps) {
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [confettiKey, setConfettiKey] = useState(0);
 
   const loadBoard = useCallback(async () => {
     setLoading(true);
@@ -82,8 +84,18 @@ export function PublicBoardPage({ token, onNavigate }: PublicBoardPageProps) {
   const selectedSummary =
     data.children.find((c) => c.child.id === selectedChildId) ?? data.children[0] ?? null;
 
+  useEffect(() => {
+    if (!selectedSummary) return;
+    const weekHit = selectedSummary.weekTotalStars >= selectedSummary.child.weeklyGoalStars;
+    const monthHit = selectedSummary.monthTotalStars >= selectedSummary.child.monthlyGoalStars;
+    if (weekHit || monthHit) {
+      setConfettiKey((k) => k + 1);
+    }
+  }, [selectedSummary?.child.id, weekStart]);
+
   return (
     <div className="min-h-screen pb-14">
+      <ConfettiBurst triggerKey={confettiKey} />
       {/* Top Header */}
       <header className="bg-white/85 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -172,6 +184,7 @@ export function PublicBoardPage({ token, onNavigate }: PublicBoardPageProps) {
               selectedChild={selectedSummary}
               rewards={data.rewards}
               recentRedemptions={data.recentRedemptions}
+              recentGoalClaims={data.recentGoalClaims}
               isAdmin={false}
             />
           </>

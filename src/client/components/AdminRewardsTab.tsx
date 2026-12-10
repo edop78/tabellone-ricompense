@@ -1,7 +1,12 @@
 import { Gift, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { REWARD_ICONS } from "../../shared/constants.ts";
-import type { ChildWeekSummary, RewardItem, RewardRedemption } from "../../shared/types.ts";
+import type {
+  ChildWeekSummary,
+  GoalClaimItem,
+  RewardItem,
+  RewardRedemption,
+} from "../../shared/types.ts";
 import { api } from "../lib/api.ts";
 import { IconBadge } from "./IconBadge.tsx";
 import { RewardsShowcase } from "./RewardsShowcase.tsx";
@@ -11,8 +16,10 @@ interface AdminRewardsTabProps {
   childrenList: ChildWeekSummary[];
   rewards: RewardItem[];
   recentRedemptions: RewardRedemption[];
+  recentGoalClaims: GoalClaimItem[];
   onSelectChild: (childId: string) => void;
   onRefresh: () => Promise<void>;
+  onCelebrate?: () => void;
 }
 
 export function AdminRewardsTab({
@@ -20,8 +27,10 @@ export function AdminRewardsTab({
   childrenList,
   rewards,
   recentRedemptions,
+  recentGoalClaims,
   onSelectChild,
   onRefresh,
+  onCelebrate,
 }: AdminRewardsTabProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -94,6 +103,7 @@ export function AdminRewardsTab({
     try {
       await api.redeemReward({ childId: selectedChild.child.id, rewardId: reward.id });
       setFeedback(`Premio "${reward.title}" riscattato per ${selectedChild.child.name}!`);
+      onCelebrate?.();
       await onRefresh();
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Errore durante il riscatto.");
@@ -149,6 +159,7 @@ export function AdminRewardsTab({
         selectedChild={selectedChild}
         rewards={rewards}
         recentRedemptions={recentRedemptions}
+        recentGoalClaims={recentGoalClaims}
         isAdmin
         onRedeem={(r) => void handleRedeem(r)}
         onDeleteRedemption={(id) => void handleDeleteRedemption(id)}

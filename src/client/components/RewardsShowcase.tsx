@@ -1,11 +1,19 @@
-import { Gift, History, Sparkles } from "lucide-react";
-import type { ChildWeekSummary, RewardItem, RewardRedemption } from "../../shared/types.ts";
+import { Award, Gift, History, Sparkles, Trophy } from "lucide-react";
+import { useState } from "react";
+import { formatMonthLabel, formatWeekRangeLabel } from "../../shared/dates.ts";
+import type {
+  ChildWeekSummary,
+  GoalClaimItem,
+  RewardItem,
+  RewardRedemption,
+} from "../../shared/types.ts";
 import { IconBadge } from "./IconBadge.tsx";
 
 interface RewardsShowcaseProps {
   selectedChild: ChildWeekSummary | null;
   rewards: RewardItem[];
   recentRedemptions: RewardRedemption[];
+  recentGoalClaims?: GoalClaimItem[];
   isAdmin: boolean;
   onRedeem?: (reward: RewardItem) => void;
   onDeleteRedemption?: (redemptionId: string) => void;
@@ -15,10 +23,12 @@ export function RewardsShowcase({
   selectedChild,
   rewards,
   recentRedemptions,
+  recentGoalClaims = [],
   isAdmin,
   onRedeem,
   onDeleteRedemption,
 }: RewardsShowcaseProps) {
+  const [historyTab, setHistoryTab] = useState<"redemptions" | "goals">("redemptions");
   const available = selectedChild?.availableStars ?? 0;
 
   return (
@@ -127,51 +137,127 @@ export function RewardsShowcase({
         )}
       </div>
 
-      {/* Storico Premi Riscattati */}
-      <div className="lg:col-span-4 rounded-3xl bg-white p-5 shadow-sm border border-slate-200">
-        <div className="flex items-center gap-2.5 mb-4">
+      {/* Storico Premi Riscattati & Traguardi */}
+      <div className="lg:col-span-4 rounded-3xl bg-white p-5 shadow-sm border border-slate-200 flex flex-col">
+        <div className="flex items-center gap-2.5 mb-3">
           <div className="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center">
             <History className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-slate-900">Ultimi Riscatti</h2>
-            <p className="text-xs text-slate-500">Premi conquistati in famiglia</p>
+            <h2 className="font-display text-lg font-bold text-slate-900">Storico Premi</h2>
+            <p className="text-xs text-slate-500">Riscatti e traguardi raggiunti</p>
           </div>
         </div>
 
-        {recentRedemptions.length === 0 ? (
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 mb-3">
+          <button
+            type="button"
+            onClick={() => setHistoryTab("redemptions")}
+            className={`rounded-lg py-1.5 text-xs font-extrabold cursor-pointer transition ${
+              historyTab === "redemptions"
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            Salvadanaio ({recentRedemptions.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setHistoryTab("goals")}
+            className={`rounded-lg py-1.5 text-xs font-extrabold cursor-pointer transition ${
+              historyTab === "goals"
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            Traguardi ({recentGoalClaims.length})
+          </button>
+        </div>
+
+        {historyTab === "redemptions" ? (
+          recentRedemptions.length === 0 ? (
+            <p className="text-sm text-slate-400 py-6 text-center">
+              Ancora nessun premio riscattato.
+            </p>
+          ) : (
+            <ul className="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
+              {recentRedemptions.map((item) => (
+                <li
+                  key={item.id}
+                  className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2.5 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-slate-800 truncate">
+                      {item.childName}: {item.rewardTitle}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      -{item.starsSpent} ⭐ ·{" "}
+                      {new Date(item.redeemedAt).toLocaleDateString("it-IT", {
+                        day: "2-digit",
+                        month: "short",
+                      })}
+                    </div>
+                  </div>
+                  {isAdmin && onDeleteRedemption && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteRedemption(item.id)}
+                      title="Annulla riscatto e restituisci stelle"
+                      className="text-xs font-bold text-rose-600 hover:underline shrink-0 cursor-pointer"
+                    >
+                      Annulla
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )
+        ) : recentGoalClaims.length === 0 ? (
           <p className="text-sm text-slate-400 py-6 text-center">
-            Ancora nessun premio riscattato.
+            Ancora nessun traguardo settimanale o mensile consegnato.
           </p>
         ) : (
           <ul className="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
-            {recentRedemptions.map((item) => (
+            {recentGoalClaims.map((goal) => (
               <li
-                key={item.id}
-                className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2.5 flex items-center justify-between gap-2"
+                key={goal.id}
+                className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2.5 flex items-start gap-2.5"
               >
-                <div className="min-w-0">
-                  <div className="text-xs font-extrabold text-slate-800 truncate">
-                    {item.childName}: {item.rewardTitle}
+                <div
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                    goal.type === "monthly"
+                      ? "bg-violet-100 text-violet-700"
+                      : "bg-amber-100 text-amber-700"
+                  }`}
+                >
+                  {goal.type === "monthly" ? (
+                    <Award className="w-4 h-4" />
+                  ) : (
+                    <Trophy className="w-4 h-4" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs font-extrabold text-slate-800">
+                      {goal.childName}: {goal.rewardText}
+                    </span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                        goal.type === "monthly"
+                          ? "bg-violet-100 text-violet-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {goal.type === "monthly" ? "Mensile" : "Settimanale"}
+                    </span>
                   </div>
-                  <div className="text-[11px] text-slate-500">
-                    -{item.starsSpent} ⭐ ·{" "}
-                    {new Date(item.redeemedAt).toLocaleDateString("it-IT", {
-                      day: "2-digit",
-                      month: "short",
-                    })}
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    {goal.goalStars} ⭐ ·{" "}
+                    {goal.type === "monthly"
+                      ? formatMonthLabel(goal.periodKey)
+                      : formatWeekRangeLabel(goal.periodKey)}
                   </div>
                 </div>
-                {isAdmin && onDeleteRedemption && (
-                  <button
-                    type="button"
-                    onClick={() => onDeleteRedemption(item.id)}
-                    title="Annulla riscatto e restituisci stelle"
-                    className="text-xs font-bold text-rose-600 hover:underline shrink-0 cursor-pointer"
-                  >
-                    Annulla
-                  </button>
-                )}
               </li>
             ))}
           </ul>

@@ -107,12 +107,24 @@ export interface RewardRedemption {
   redeemedAt: string;
 }
 
+export interface GoalClaimItem {
+  id: string;
+  type: "weekly" | "monthly";
+  childId: string;
+  childName: string;
+  periodKey: string;
+  goalStars: number;
+  rewardText: string;
+  claimedAt: string;
+}
+
 export interface PublicBoardResponse {
   familyName: string;
   weekStart: string;
   children: ChildWeekSummary[];
   rewards: RewardItem[];
   recentRedemptions: RewardRedemption[];
+  recentGoalClaims: GoalClaimItem[];
 }
 
 export interface AdminBoardResponse extends PublicBoardResponse {

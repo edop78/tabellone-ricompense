@@ -29,6 +29,7 @@ import { AdminAuthGate } from "../components/AdminAuthGate.tsx";
 import { AdminRewardsTab } from "../components/AdminRewardsTab.tsx";
 import { AdminSettingsTab } from "../components/AdminSettingsTab.tsx";
 import { ChildFormModal } from "../components/ChildFormModal.tsx";
+import { ConfettiBurst } from "../components/ConfettiBurst.tsx";
 import { WeeklyBoardGrid } from "../components/WeeklyBoardGrid.tsx";
 import { WeekNavigator } from "../components/WeekNavigator.tsx";
 import { api } from "../lib/api.ts";
@@ -50,6 +51,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [confettiKey, setConfettiKey] = useState(0);
 
   // Modals
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -123,12 +125,24 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
       });
       if (delta === 0) return summary;
       const totalEarned = Math.max(0, summary.totalEarnedStars + delta);
+      const nextWeekTotal = Math.max(0, summary.weekTotalStars + delta);
+      const nextMonthTotal = Math.max(0, summary.monthTotalStars + delta);
+      if (
+        (delta > 0 &&
+          summary.weekTotalStars < summary.child.weeklyGoalStars &&
+          nextWeekTotal >= summary.child.weeklyGoalStars) ||
+        (delta > 0 &&
+          summary.monthTotalStars < summary.child.monthlyGoalStars &&
+          nextMonthTotal >= summary.child.monthlyGoalStars)
+      ) {
+        setConfettiKey((k) => k + 1);
+      }
       return {
         ...summary,
         tasks: nextTasks,
         weekGridStars: Math.max(0, summary.weekGridStars + delta),
-        weekTotalStars: Math.max(0, summary.weekTotalStars + delta),
-        monthTotalStars: Math.max(0, summary.monthTotalStars + delta),
+        weekTotalStars: nextWeekTotal,
+        monthTotalStars: nextMonthTotal,
         totalEarnedStars: totalEarned,
         availableStars: Math.max(0, totalEarned - summary.totalSpentStars),
       };
@@ -230,6 +244,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
       await api.unclaimWeeklyGoal(selectedSummary.child.id, weekStart);
     } else {
       await api.claimWeeklyGoal(selectedSummary.child.id, weekStart);
+      setConfettiKey((k) => k + 1);
     }
     await loadAdminBoard();
   }
@@ -240,6 +255,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
       await api.unclaimMonthlyGoal(selectedSummary.child.id, selectedSummary.monthKey);
     } else {
       await api.claimMonthlyGoal(selectedSummary.child.id, selectedSummary.monthKey);
+      setConfettiKey((k) => k + 1);
     }
     await loadAdminBoard();
   }
@@ -276,6 +292,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
 
   return (
     <div className="min-h-screen pb-14">
+      <ConfettiBurst triggerKey={confettiKey} />
       {/* Admin Top Header */}
       <header className="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -484,8 +501,10 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
             childrenList={data.children}
             rewards={data.rewards}
             recentRedemptions={data.recentRedemptions}
+            recentGoalClaims={data.recentGoalClaims}
             onSelectChild={setSelectedChildId}
             onRefresh={loadAdminBoard}
+            onCelebrate={() => setConfettiKey((k) => k + 1)}
           />
         ) : data && tab === "settings" ? (
           <AdminSettingsTab

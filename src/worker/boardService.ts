@@ -9,6 +9,7 @@ import type {
   ChildColorKey,
   ChildProfile,
   ChildWeekSummary,
+  GoalClaimItem,
   ParentUser,
   PublicBoardResponse,
   RewardItem,
@@ -337,6 +338,8 @@ export async function buildPublicBoard(
     { results: spentTotals },
     { results: rewardRows },
     { results: redemptionRows },
+    { results: weeklyClaimHistoryRows },
+    { results: monthlyClaimHistoryRows },
   ] = await Promise.all([
     db
       .prepare(`SELECT board_task_id, child_id, day_index FROM star_entries WHERE week_start = ?`)
@@ -397,6 +400,40 @@ export async function buildPublicBoard(
          LIMIT 25`
       )
       .all<RedemptionRow>(),
+    db
+      .prepare(
+        `SELECT w.id, w.child_id, c.name AS child_name, w.week_start AS period_key, w.goal_stars, w.reward_text, w.claimed_at
+         FROM weekly_goal_claims w
+         LEFT JOIN children c ON c.id = w.child_id
+         ORDER BY w.claimed_at DESC
+         LIMIT 20`
+      )
+      .all<{
+        id: string;
+        child_id: string;
+        child_name: string | null;
+        period_key: string;
+        goal_stars: number;
+        reward_text: string;
+        claimed_at: string;
+      }>(),
+    db
+      .prepare(
+        `SELECT m.id, m.child_id, c.name AS child_name, m.month_key AS period_key, m.goal_stars, m.reward_text, m.claimed_at
+         FROM monthly_goal_claims m
+         LEFT JOIN children c ON c.id = m.child_id
+         ORDER BY m.claimed_at DESC
+         LIMIT 20`
+      )
+      .all<{
+        id: string;
+        child_id: string;
+        child_name: string | null;
+        period_key: string;
+        goal_stars: number;
+        reward_text: string;
+        claimed_at: string;
+      }>(),
   ]);
 
   const starsByTask = new Map<string, number[]>();
@@ -498,12 +535,38 @@ export async function buildPublicBoard(
     redeemedAt: r.redeemed_at,
   }));
 
+  const recentGoalClaims: GoalClaimItem[] = [
+    ...weeklyClaimHistoryRows.map((w) => ({
+      id: w.id,
+      type: "weekly" as const,
+      childId: w.child_id,
+      childName: w.child_name ?? "Bambino",
+      periodKey: w.period_key,
+      goalStars: w.goal_stars,
+      rewardText: w.reward_text,
+      claimedAt: w.claimed_at,
+    })),
+    ...monthlyClaimHistoryRows.map((m) => ({
+      id: m.id,
+      type: "monthly" as const,
+      childId: m.child_id,
+      childName: m.child_name ?? "Bambino",
+      periodKey: m.period_key,
+      goalStars: m.goal_stars,
+      rewardText: m.reward_text,
+      claimedAt: m.claimed_at,
+    })),
+  ]
+    .sort((a, b) => b.claimedAt.localeCompare(a.claimedAt))
+    .slice(0, 25);
+
   return {
     familyName: settings?.family_name ?? "La Nostra Famiglia",
     weekStart,
     children,
     rewards: rewardRows.map(mapReward),
     recentRedemptions,
+    recentGoalClaims,
   };
 }
 

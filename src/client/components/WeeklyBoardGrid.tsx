@@ -1,4 +1,16 @@
-import { ArrowDown, ArrowUp, Award, CalendarDays, Plus, Sparkles, Trash2, Trophy } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Award,
+  CalendarDays,
+  Columns3,
+  List,
+  Plus,
+  Sparkles,
+  Trash2,
+  Trophy,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { CATEGORIES, CHILD_COLORS } from "../../shared/constants.ts";
 import { formatMonthLabel, getWeekDays } from "../../shared/dates.ts";
 import type { ChildWeekSummary } from "../../shared/types.ts";
@@ -42,6 +54,20 @@ export function WeeklyBoardGrid({
 }: WeeklyBoardGridProps) {
   const days = getWeekDays(weekStart);
   const todayStr = getTodayDateStr();
+  const todayIdx = days.findIndex((d) => d.dateStr === todayStr);
+
+  const [viewMode, setViewMode] = useState<"week" | "day">(() =>
+    typeof window !== "undefined" && window.innerWidth < 640 ? "day" : "week"
+  );
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(() =>
+    todayIdx >= 0 ? todayIdx : 0
+  );
+
+  useEffect(() => {
+    const idx = days.findIndex((d) => d.dateStr === todayStr);
+    setSelectedDayIdx(idx >= 0 ? idx : 0);
+  }, [weekStart, todayStr]);
+
   const {
     child,
     tasks,
@@ -238,7 +264,173 @@ export function WeeklyBoardGrid({
         </div>
       </div>
 
+      {/* View Switcher: Settimana vs Giorno (mobile-friendly) */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex rounded-xl bg-blue-900/35 p-1 border border-blue-400/30">
+          <button
+            type="button"
+            onClick={() => setViewMode("week")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold cursor-pointer transition ${
+              viewMode === "week"
+                ? "bg-white text-blue-800 shadow-sm"
+                : "text-sky-100 hover:bg-white/10"
+            }`}
+          >
+            <Columns3 className="w-3.5 h-3.5" />
+            Settimana
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("day")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold cursor-pointer transition ${
+              viewMode === "day"
+                ? "bg-white text-blue-800 shadow-sm"
+                : "text-sky-100 hover:bg-white/10"
+            }`}
+          >
+            <List className="w-3.5 h-3.5" />
+            Giorno
+          </button>
+        </div>
+
+        {viewMode === "day" && (
+          <div className="flex flex-wrap items-center gap-1">
+            {days.map((d) => {
+              const active = selectedDayIdx === d.index;
+              const isToday = d.dateStr === todayStr;
+              return (
+                <button
+                  key={d.index}
+                  type="button"
+                  onClick={() => setSelectedDayIdx(d.index)}
+                  className={`rounded-xl px-2.5 py-1.5 text-xs font-extrabold cursor-pointer transition ${
+                    active
+                      ? "bg-amber-300 text-amber-950 shadow-sm"
+                      : isToday
+                      ? "bg-white/25 text-white border border-white/40"
+                      : "bg-blue-900/35 text-sky-100 hover:bg-white/15"
+                  }`}
+                >
+                  {d.shortLabel} {d.dayNumber}
+                  {isToday ? " · Oggi" : ""}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* Main Magnetic Whiteboard Grid */}
+      {viewMode === "day" ? (
+        <div className="rounded-2xl bg-white shadow-inner border-2 border-blue-200 p-3 sm:p-4 space-y-2.5">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div className="font-display text-base font-bold text-slate-800">
+              {days[selectedDayIdx]?.fullLabel} {days[selectedDayIdx]?.formattedDate}
+              {days[selectedDayIdx]?.dateStr === todayStr && (
+                <span className="ml-2 rounded-md bg-sky-100 text-sky-700 px-2 py-0.5 text-xs font-extrabold">
+                  Oggi
+                </span>
+              )}
+            </div>
+            <div className="text-xs font-extrabold text-slate-500">
+              {dailyCounts[selectedDayIdx] ?? 0} / {tasks.length} ⭐
+            </div>
+          </div>
+
+          {tasks.length === 0 ? (
+            <div className="py-8 text-center text-slate-500">
+              <p className="font-semibold mb-2">
+                Nessuna attività ancora su questo tabellone per questa settimana.
+              </p>
+              {isAdmin && onOpenAddTask && (
+                <button
+                  type="button"
+                  onClick={onOpenAddTask}
+                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-bold shadow-sm cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  Scegli attività dalla libreria
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {tasks.map((task, idx) => {
+                const cat = CATEGORIES[task.category] ?? CATEGORIES.domestico;
+                const earned = task.earnedDays.includes(selectedDayIdx);
+                return (
+                  <div
+                    key={task.id}
+                    className="rounded-2xl border border-slate-200 bg-slate-50/70 p-2 flex items-center justify-between gap-2"
+                  >
+                    <div
+                      className="rounded-xl px-3 py-2 text-white shadow-sm flex items-center gap-2.5 flex-1 min-w-0"
+                      style={{ backgroundColor: cat.tileBg }}
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+                        <IconBadge name={task.icon} className="w-4 h-4 text-white" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs sm:text-sm font-bold leading-snug">
+                          {task.title}
+                        </div>
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-white/75">
+                          {cat.shortLabel}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      {isAdmin && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={idx === 0 || tasks[idx - 1].category !== task.category}
+                            onClick={() => onMoveTask?.(idx, -1)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 disabled:opacity-25 cursor-pointer disabled:cursor-default"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteTask?.(task.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+
+                      {isAdmin ? (
+                        <button
+                          type="button"
+                          onClick={() => onToggleStar?.(task.id, selectedDayIdx)}
+                          className={`group w-12 h-12 rounded-xl flex items-center justify-center border transition cursor-pointer ${
+                            earned
+                              ? "bg-amber-50 border-amber-300 shadow-xs"
+                              : "bg-white border-slate-200 hover:bg-slate-100"
+                          }`}
+                        >
+                          <StarToken
+                            earned={earned}
+                            colorKey={child.colorKey}
+                            size={34}
+                            interactive
+                          />
+                        </button>
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-white border border-slate-200">
+                          <StarToken earned={earned} colorKey={child.colorKey} size={34} />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="rounded-2xl bg-white shadow-inner border-2 border-blue-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[740px] border-collapse">
@@ -438,6 +630,7 @@ export function WeeklyBoardGrid({
           </table>
         </div>
       </div>
+      )}
 
       {/* Board Bottom Bar: Add Task + Bonus Stars */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
