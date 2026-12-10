@@ -1,17 +1,6 @@
 import { Gift, History, Sparkles } from "lucide-react";
-import type {
-  ChildWeekSummary,
-  RewardItem,
-  RewardPeriod,
-  RewardRedemption,
-} from "../../shared/types.ts";
+import type { ChildWeekSummary, RewardItem, RewardRedemption } from "../../shared/types.ts";
 import { IconBadge } from "./IconBadge.tsx";
-
-const PERIOD_BADGE: Record<RewardPeriod, { label: string; cls: string }> = {
-  weekly: { label: "Settimanale", cls: "bg-amber-100 text-amber-800 border-amber-300" },
-  monthly: { label: "Mensile", cls: "bg-violet-100 text-violet-800 border-violet-300" },
-  salvadanaio: { label: "Salvadanaio", cls: "bg-emerald-100 text-emerald-800 border-emerald-300" },
-};
 
 interface RewardsShowcaseProps {
   selectedChild: ChildWeekSummary | null;
@@ -94,13 +83,6 @@ export function RewardsShowcase({
                           {reward.costStars} ⭐
                         </span>
                       </div>
-                      <span
-                        className={`inline-block mt-1 rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
-                          (PERIOD_BADGE[reward.period] ?? PERIOD_BADGE.salvadanaio).cls
-                        }`}
-                      >
-                        {(PERIOD_BADGE[reward.period] ?? PERIOD_BADGE.salvadanaio).label}
-                      </span>
                       {reward.description && (
                         <p className="text-xs text-slate-500 mt-1">{reward.description}</p>
                       )}
