@@ -1,0 +1,106 @@
+-- Seed delle 84 attività ispirate al tabellone Smart Panda (tradotte in italiano) e premi iniziali
+
+INSERT OR IGNORE INTO activities (id, title, category, icon, is_default, active, sort_order) VALUES
+  -- MATTINA (10)
+  ('act_mat_01', 'Prepararmi per arrivare a scuola in orario', 'mattina', 'clock', 1, 1, 1),
+  ('act_mat_02', 'Preparare lo zaino', 'mattina', 'backpack', 1, 1, 2),
+  ('act_mat_03', 'Rifare il letto', 'mattina', 'bed', 1, 1, 3),
+  ('act_mat_04', 'Lavarmi i denti', 'mattina', 'sparkles', 1, 1, 4),
+  ('act_mat_05', 'Pettinarmi', 'mattina', 'smile', 1, 1, 5),
+  ('act_mat_06', 'Fare colazione', 'mattina', 'coffee', 1, 1, 6),
+  ('act_mat_07', 'Vestirmi da solo/a', 'mattina', 'shirt', 1, 1, 7),
+  ('act_mat_08', 'Lavarmi la faccia', 'mattina', 'droplets', 1, 1, 8),
+  ('act_mat_09', 'Alzarmi in orario', 'mattina', 'alarm-clock', 1, 1, 9),
+  ('act_mat_10', 'Passare il filo interdentale', 'mattina', 'shield-check', 1, 1, 10),
+
+  -- PASTI (10)
+  ('act_pas_01', 'Mangiare le verdure', 'pasti', 'salad', 1, 1, 11),
+  ('act_pas_02', 'Fare una colazione sana', 'pasti', 'apple', 1, 1, 12),
+  ('act_pas_03', 'Mangiare in modo sano', 'pasti', 'utensils', 1, 1, 13),
+  ('act_pas_04', 'Fare una cena sana', 'pasti', 'soup', 1, 1, 14),
+  ('act_pas_05', 'Prendere le vitamine', 'pasti', 'pill', 1, 1, 15),
+  ('act_pas_06', 'Bere molta acqua', 'pasti', 'glass-water', 1, 1, 16),
+  ('act_pas_07', 'Mangiare la frutta', 'pasti', 'cherry', 1, 1, 17),
+  ('act_pas_08', 'Finire la cena', 'pasti', 'check-circle', 1, 1, 18),
+  ('act_pas_09', 'Non parlare a bocca piena', 'pasti', 'message-circle-off', 1, 1, 19),
+  ('act_pas_10', 'Non spilluzzicare fuori pasto', 'pasti', 'ban', 1, 1, 20),
+
+  -- SCUOLA E ATTIVITÀ (10)
+  ('act_scu_01', 'Svuotare il portapranzo', 'scuola', 'package-open', 1, 1, 21),
+  ('act_scu_02', 'Partecipare in classe', 'scuola', 'hand', 1, 1, 22),
+  ('act_scu_03', 'Svuotare lo zaino', 'scuola', 'backpack', 1, 1, 23),
+  ('act_scu_04', 'Preparare lo zaino prima di dormire', 'scuola', 'briefcase', 1, 1, 24),
+  ('act_scu_05', 'Fare ricerche per il prossimo progetto', 'scuola', 'search', 1, 1, 25),
+  ('act_scu_06', 'Studiare per la verifica', 'scuola', 'book-open', 1, 1, 26),
+  ('act_scu_07', 'Fare i compiti', 'scuola', 'pencil', 1, 1, 27),
+  ('act_scu_08', 'Esercitarmi con uno strumento musicale', 'scuola', 'music', 1, 1, 28),
+  ('act_scu_09', 'Fare sport', 'scuola', 'trophy', 1, 1, 29),
+  ('act_scu_10', 'Ballare', 'scuola', 'sparkles', 1, 1, 30),
+
+  -- SERA E NANNA (9)
+  ('act_ser_01', 'Restare nel mio letto tutta la notte', 'sera', 'moon', 1, 1, 31),
+  ('act_ser_02', 'Leggere un libro', 'sera', 'book', 1, 1, 32),
+  ('act_ser_03', 'Andare a letto presto', 'sera', 'bed', 1, 1, 33),
+  ('act_ser_04', 'Fare il bagno o la doccia', 'sera', 'bath', 1, 1, 34),
+  ('act_ser_05', 'Preparare i vestiti per il giorno dopo', 'sera', 'shirt', 1, 1, 35),
+  ('act_ser_06', 'Impostare la sveglia', 'sera', 'alarm-clock', 1, 1, 36),
+  ('act_ser_07', 'Mettermi il pigiama', 'sera', 'cloud-moon', 1, 1, 37),
+  ('act_ser_08', 'Non bagnare il letto', 'sera', 'sun', 1, 1, 38),
+  ('act_ser_09', 'Asciugarmi i capelli', 'sera', 'wind', 1, 1, 39),
+
+  -- BAGNO E IGIENE (5)
+  ('act_bag_01', 'Usare il vasino / water', 'bagno', 'check', 1, 1, 40),
+  ('act_bag_02', 'Usare i fazzoletti', 'bagno', 'wind', 1, 1, 41),
+  ('act_bag_03', 'Lavarmi le mani dopo essere andato in bagno', 'bagno', 'droplets', 1, 1, 42),
+  ('act_bag_04', 'Tirare lo sciacquone', 'bagno', 'waves', 1, 1, 43),
+  ('act_bag_05', 'Spegnere la luce', 'bagno', 'lightbulb', 1, 1, 44),
+
+  -- FACCENDE DOMESTICHE (20)
+  ('act_dom_01', 'Apparecchiare la tavola', 'domestico', 'utensils', 1, 1, 45),
+  ('act_dom_02', 'Annaffiare le piante', 'domestico', 'sprout', 1, 1, 46),
+  ('act_dom_03', 'Sparecchiare la tavola', 'domestico', 'utensils', 1, 1, 47),
+  ('act_dom_04', 'Prendere la posta', 'domestico', 'mail', 1, 1, 48),
+  ('act_dom_05', 'Lavare i piatti', 'domestico', 'sparkles', 1, 1, 49),
+  ('act_dom_06', 'Pulire il bagno', 'domestico', 'spray-can', 1, 1, 50),
+  ('act_dom_07', 'Spazzare il pavimento', 'domestico', 'brush', 1, 1, 51),
+  ('act_dom_08', 'Passare l''aspirapolvere', 'domestico', 'wind', 1, 1, 52),
+  ('act_dom_09', 'Aiutare a fare il bucato', 'domestico', 'shirt', 1, 1, 53),
+  ('act_dom_10', 'Portare fuori la spazzatura', 'domestico', 'trash-2', 1, 1, 54),
+  ('act_dom_11', 'Pulire la mia cameretta', 'domestico', 'home', 1, 1, 55),
+  ('act_dom_12', 'Riporre il cibo', 'domestico', 'refrigerator', 1, 1, 56),
+  ('act_dom_13', 'Riordinare i miei giocattoli', 'domestico', 'blocks', 1, 1, 57),
+  ('act_dom_14', 'Svuotare la lavastoviglie', 'domestico', 'package-open', 1, 1, 58),
+  ('act_dom_15', 'Caricare la lavastoviglie', 'domestico', 'layers', 1, 1, 59),
+  ('act_dom_16', 'Aiutare a preparare da mangiare', 'domestico', 'chef-hat', 1, 1, 60),
+  ('act_dom_17', 'Aiutare a portare la spesa', 'domestico', 'shopping-bag', 1, 1, 61),
+  ('act_dom_18', 'Riporre i libri', 'domestico', 'library', 1, 1, 62),
+  ('act_dom_19', 'Dare da mangiare agli animali', 'domestico', 'paw-print', 1, 1, 63),
+  ('act_dom_20', 'Riporre le mie scarpe', 'domestico', 'footprints', 1, 1, 64),
+
+  -- COMPORTAMENTO SOCIALE (20)
+  ('act_soc_01', 'Ascoltare gli altri', 'sociale', 'ear', 1, 1, 65),
+  ('act_soc_02', 'Usare parole gentili', 'sociale', 'message-heart', 1, 1, 66),
+  ('act_soc_03', 'Essere disponibile e d''aiuto', 'sociale', 'hand-helping', 1, 1, 67),
+  ('act_soc_04', 'Non lanciare oggetti', 'sociale', 'shield', 1, 1, 68),
+  ('act_soc_05', 'Essere gentile', 'sociale', 'heart', 1, 1, 69),
+  ('act_soc_06', 'Non mangiare con le mani', 'sociale', 'utensils', 1, 1, 70),
+  ('act_soc_07', 'Tenere le mani a posto', 'sociale', 'hand', 1, 1, 71),
+  ('act_soc_08', 'Raccogliere ciò che cade o si usa', 'sociale', 'package', 1, 1, 72),
+  ('act_soc_09', 'Non imbrogliare nei giochi', 'sociale', 'dice-5', 1, 1, 73),
+  ('act_soc_10', 'Comportarmi con gentilezza', 'sociale', 'smile', 1, 1, 74),
+  ('act_soc_11', 'Non disturbare', 'sociale', 'volume-x', 1, 1, 75),
+  ('act_soc_12', 'Dire PER FAVORE e GRAZIE', 'sociale', 'heart-handshake', 1, 1, 76),
+  ('act_soc_13', 'Masticare a bocca chiusa', 'sociale', 'smile', 1, 1, 77),
+  ('act_soc_14', 'Condividere e avere cura', 'sociale', 'users', 1, 1, 78),
+  ('act_soc_15', 'Non urlare', 'sociale', 'volume-1', 1, 1, 79),
+  ('act_soc_16', 'Parlare con rispetto', 'sociale', 'message-square', 1, 1, 80),
+  ('act_soc_17', 'Non rispondere male', 'sociale', 'shield-alert', 1, 1, 81),
+  ('act_soc_18', 'Parlare in modo educato', 'sociale', 'message-circle', 1, 1, 82),
+  ('act_soc_19', 'Non prendere in giro gli altri', 'sociale', 'heart-off', 1, 1, 83),
+  ('act_soc_20', 'Aspettare il mio turno con pazienza', 'sociale', 'hourglass', 1, 1, 84);
+
+INSERT OR IGNORE INTO rewards (id, title, description, cost_stars, icon, active, sort_order) VALUES
+  ('rew_01', '30 min extra di cartoni o gioco', 'Tempo extra da usare nel weekend o dopo i compiti', 10, 'tv', 1, 1),
+  ('rew_02', 'Scegliere il film della serata', 'Serata cinema in famiglia con il film scelto da te', 15, 'clapperboard', 1, 2),
+  ('rew_03', 'Gelato o merenda speciale', 'Una merenda golosa o un gelato in gelateria', 20, 'ice-cream-cone', 1, 3),
+  ('rew_04', 'Gita o sorpresa del weekend', 'Un''attività speciale o un piccolo regalo scelto insieme', 40, 'gift', 1, 4);
