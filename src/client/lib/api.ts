@@ -4,6 +4,7 @@ import type {
   ChildColorKey,
   ParentUser,
   PublicBoardResponse,
+  RewardPeriod,
 } from "../../shared/types.ts";
 
 export class ApiError extends Error {
@@ -225,6 +226,7 @@ export const api = {
     description: string;
     costStars: number;
     icon: string;
+    period: RewardPeriod;
   }) =>
     request<{ id: string }>("/api/admin/rewards", {
       method: "POST",
@@ -233,7 +235,13 @@ export const api = {
 
   updateReward: (
     id: string,
-    payload: Partial<{ title: string; description: string; costStars: number; icon: string }>
+    payload: Partial<{
+      title: string;
+      description: string;
+      costStars: number;
+      icon: string;
+      period: RewardPeriod;
+    }>
   ) =>
     request<{ ok: boolean }>(`/api/admin/rewards/${encodeURIComponent(id)}`, {
       method: "PATCH",

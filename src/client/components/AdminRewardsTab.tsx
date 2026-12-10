@@ -1,10 +1,30 @@
-import { Gift, Pencil, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, Gift, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { REWARD_ICONS } from "../../shared/constants.ts";
-import type { ChildWeekSummary, RewardItem, RewardRedemption } from "../../shared/types.ts";
+import type {
+  ChildWeekSummary,
+  RewardItem,
+  RewardPeriod,
+  RewardRedemption,
+} from "../../shared/types.ts";
 import { api } from "../lib/api.ts";
 import { IconBadge } from "./IconBadge.tsx";
 import { RewardsShowcase } from "./RewardsShowcase.tsx";
+
+const PERIOD_META: Record<RewardPeriod, { label: string; badgeClass: string }> = {
+  weekly: {
+    label: "Settimanale",
+    badgeClass: "bg-amber-100 text-amber-800 border-amber-300",
+  },
+  monthly: {
+    label: "Mensile",
+    badgeClass: "bg-violet-100 text-violet-800 border-violet-300",
+  },
+  salvadanaio: {
+    label: "Salvadanaio",
+    badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-300",
+  },
+};
 
 interface AdminRewardsTabProps {
   selectedChild: ChildWeekSummary | null;
@@ -27,6 +47,7 @@ export function AdminRewardsTab({
   const [description, setDescription] = useState("");
   const [costStars, setCostStars] = useState(15);
   const [icon, setIcon] = useState("gift");
+  const [period, setPeriod] = useState<RewardPeriod>("weekly");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -37,6 +58,7 @@ export function AdminRewardsTab({
     setDescription(r.description);
     setCostStars(r.costStars);
     setIcon(r.icon);
+    setPeriod(r.period);
   }
 
   function resetForm() {
@@ -45,6 +67,7 @@ export function AdminRewardsTab({
     setDescription("");
     setCostStars(15);
     setIcon("gift");
+    setPeriod("weekly");
   }
 
   async function handleSaveReward(e: React.FormEvent) {
@@ -59,6 +82,7 @@ export function AdminRewardsTab({
           description: description.trim(),
           costStars,
           icon,
+          period,
         });
       } else {
         await api.createReward({
@@ -66,9 +90,39 @@ export function AdminRewardsTab({
           description: description.trim(),
           costStars,
           icon,
+          period,
         });
       }
       resetForm();
+      await onRefresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleApplyGoalToChild(reward: RewardItem) {
+    if (!selectedChild) return;
+    if (reward.period !== "weekly" && reward.period !== "monthly") return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      if (reward.period === "weekly") {
+        await api.updateChild(selectedChild.child.id, {
+          weeklyGoalStars: reward.costStars,
+          weeklyRewardText: reward.title,
+        });
+        setFeedback(
+          `Impostato "${reward.title}" (${reward.costStars} ⭐) come premio settimanale di ${selectedChild.child.name}!`
+        );
+      } else {
+        await api.updateChild(selectedChild.child.id, {
+          monthlyGoalStars: reward.costStars,
+          monthlyRewardText: reward.title,
+        });
+        setFeedback(
+          `Impostato "${reward.title}" (${reward.costStars} ⭐) come premio mensile di ${selectedChild.child.name}!`
+        );
+      }
       await onRefresh();
     } finally {
       setBusy(false);
@@ -169,6 +223,34 @@ export function AdminRewardsTab({
         </div>
 
         <form onSubmit={handleSaveReward} className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          {/* Tipo premio selector */}
+          <div className="sm:col-span-12 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wide text-slate-500 mr-1">
+              Tipo premio:
+            </span>
+            {(["weekly", "monthly", "salvadanaio"] as const).map((pKey) => {
+              const active = period === pKey;
+              return (
+                <button
+                  key={pKey}
+                  type="button"
+                  onClick={() => setPeriod(pKey)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition ${
+                    active
+                      ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {pKey === "weekly"
+                    ? "Settimanale"
+                    : pKey === "monthly"
+                    ? "Mensile"
+                    : "Salvadanaio"}
+                </button>
+              );
+            })}
+          </div>
+
           <input
             type="text"
             required
@@ -228,40 +310,67 @@ export function AdminRewardsTab({
         </form>
 
         <div className="divide-y divide-slate-100 border-t border-slate-100 pt-2">
-          {rewards.map((r) => (
-            <div key={r.id} className="py-2.5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                  <IconBadge name={r.icon} className="w-4 h-4" />
+          {rewards.map((r) => {
+            const pMeta = PERIOD_META[r.period] ?? PERIOD_META.salvadanaio;
+            return (
+              <div
+                key={r.id}
+                className="py-2.5 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <IconBadge name={r.icon} className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-slate-800 truncate">{r.title}</span>
+                      <span
+                        className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${pMeta.badgeClass}`}
+                      >
+                        {pMeta.label}
+                      </span>
+                    </div>
+                    {r.description && (
+                      <div className="text-xs text-slate-500 truncate">{r.description}</div>
+                    )}
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-slate-800 truncate">{r.title}</div>
-                  {r.description && (
-                    <div className="text-xs text-slate-500 truncate">{r.description}</div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {selectedChild && (r.period === "weekly" || r.period === "monthly") && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleApplyGoalToChild(r)}
+                      title={`Imposta come obiettivo ${
+                        r.period === "weekly" ? "settimanale" : "mensile"
+                      } di ${selectedChild.child.name}`}
+                      className="inline-flex items-center gap-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1 text-[11px] font-extrabold cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Applica a {selectedChild.child.name}
+                    </button>
                   )}
+                  <span className="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-xs font-extrabold text-amber-800">
+                    {r.costStars} ⭐
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => startEdit(r)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 cursor-pointer"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteReward(r.id)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-xs font-extrabold text-amber-800">
-                  {r.costStars} ⭐
-                </span>
-                <button
-                  type="button"
-                  onClick={() => startEdit(r)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 cursor-pointer"
-                >
-                  <Pencil className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleDeleteReward(r.id)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

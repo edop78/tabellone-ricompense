@@ -83,12 +83,15 @@ export interface ChildWeekSummary {
   availableStars: number;
 }
 
+export type RewardPeriod = "weekly" | "monthly" | "salvadanaio";
+
 export interface RewardItem {
   id: string;
   title: string;
   description: string;
   costStars: number;
   icon: string;
+  period: RewardPeriod;
   active: boolean;
   sortOrder: number;
 }

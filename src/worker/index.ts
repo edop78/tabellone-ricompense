@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { getCurrentWeekStart, getMonthKeyForWeek, normalizeToMonday } from "../shared/dates.ts";
-import type { CategoryKey, ChildColorKey, ParentUser } from "../shared/types.ts";
+import type { CategoryKey, ChildColorKey, ParentUser, RewardPeriod } from "../shared/types.ts";
 import {
   buildAdminBoard,
   buildPublicBoard,
@@ -32,6 +32,7 @@ const VALID_CATEGORIES = new Set<CategoryKey>([
 ]);
 
 const VALID_COLORS = new Set<ChildColorKey>(["amber", "sky", "rose", "violet", "emerald"]);
+const VALID_REWARD_PERIODS = new Set<RewardPeriod>(["weekly", "monthly", "salvadanaio"]);
 
 function parseWeekParam(raw?: string | null): string {
   if (!raw) return getCurrentWeekStart();
@@ -812,12 +813,16 @@ export function createApp() {
       description?: string;
       costStars?: number;
       icon?: string;
+      period?: RewardPeriod;
     }>();
 
     const title = (body.title ?? "").trim();
     const description = (body.description ?? "").trim();
     const costStars = Math.max(1, Math.min(1000, Math.floor(Number(body.costStars ?? 10) || 10)));
     const icon = (body.icon ?? "gift").trim() || "gift";
+    const period: RewardPeriod = VALID_REWARD_PERIODS.has(body.period as RewardPeriod)
+      ? (body.period as RewardPeriod)
+      : "salvadanaio";
 
     if (!title) {
       return c.json({ error: "Il titolo del premio è obbligatorio." }, 400);
@@ -829,10 +834,10 @@ export function createApp() {
 
     const id = generateId("rew");
     await c.env.DB.prepare(
-      `INSERT INTO rewards (id, title, description, cost_stars, icon, active, sort_order)
-       VALUES (?, ?, ?, ?, ?, 1, ?)`
+      `INSERT INTO rewards (id, title, description, cost_stars, icon, period, active, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, 1, ?)`
     )
-      .bind(id, title, description, costStars, icon, (maxOrder?.max_ord ?? 0) + 1)
+      .bind(id, title, description, costStars, icon, period, (maxOrder?.max_ord ?? 0) + 1)
       .run();
 
     return c.json({ id }, 201);
@@ -845,6 +850,7 @@ export function createApp() {
       description?: string;
       costStars?: number;
       icon?: string;
+      period?: RewardPeriod;
     }>();
 
     const updates: string[] = [];
@@ -867,6 +873,10 @@ export function createApp() {
     if (body.icon !== undefined) {
       updates.push("icon = ?");
       values.push(body.icon.trim() || "gift");
+    }
+    if (body.period !== undefined && VALID_REWARD_PERIODS.has(body.period)) {
+      updates.push("period = ?");
+      values.push(body.period);
     }
 
     if (updates.length > 0) {

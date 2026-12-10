@@ -12,6 +12,7 @@ import type {
   ParentUser,
   PublicBoardResponse,
   RewardItem,
+  RewardPeriod,
   RewardRedemption,
 } from "../shared/types.ts";
 import { generateId } from "./crypto.ts";
@@ -77,6 +78,7 @@ interface RewardRow {
   description: string;
   cost_stars: number;
   icon: string;
+  period: string;
   active: number;
   sort_order: number;
 }
@@ -129,12 +131,15 @@ function mapActivity(row: ActivityRow): Activity {
 }
 
 function mapReward(row: RewardRow): RewardItem {
+  const period: RewardPeriod =
+    row.period === "weekly" || row.period === "monthly" ? row.period : "salvadanaio";
   return {
     id: row.id,
     title: row.title,
     description: row.description,
     costStars: row.cost_stars,
     icon: row.icon,
+    period,
     active: row.active === 1,
     sortOrder: row.sort_order,
   };
@@ -379,7 +384,7 @@ export async function buildPublicBoard(
       .all<{ child_id: string; total: number }>(),
     db
       .prepare(
-        `SELECT id, title, description, cost_stars, icon, active, sort_order
+        `SELECT id, title, description, cost_stars, icon, period, active, sort_order
          FROM rewards WHERE active = 1 ORDER BY sort_order ASC, cost_stars ASC`
       )
       .all<RewardRow>(),
