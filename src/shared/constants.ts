@@ -88,11 +88,33 @@ export const CATEGORY_LIST: CategoryMeta[] = [
   CATEGORIES.mattina,
   CATEGORIES.pasti,
   CATEGORIES.scuola,
-  CATEGORIES.sera,
-  CATEGORIES.bagno,
   CATEGORIES.domestico,
   CATEGORIES.sociale,
+  CATEGORIES.bagno,
+  CATEGORIES.sera,
 ];
+
+export const CATEGORY_ORDER: Record<CategoryKey, number> = {
+  mattina: 0,
+  pasti: 1,
+  scuola: 2,
+  domestico: 3,
+  sociale: 4,
+  bagno: 5,
+  sera: 6,
+};
+
+export function sortByCategoryOrder<
+  T extends { category: CategoryKey; sortOrder?: number; title?: string },
+>(items: T[]): T[] {
+  return [...items].sort((a, b) => {
+    const catDiff = (CATEGORY_ORDER[a.category] ?? 99) - (CATEGORY_ORDER[b.category] ?? 99);
+    if (catDiff !== 0) return catDiff;
+    const orderDiff = (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+    if (orderDiff !== 0) return orderDiff;
+    return (a.title ?? "").localeCompare(b.title ?? "", "it");
+  });
+}
 
 export interface ChildColorMeta {
   key: ChildColorKey;

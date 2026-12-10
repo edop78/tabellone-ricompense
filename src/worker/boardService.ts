@@ -1,3 +1,4 @@
+import { sortByCategoryOrder } from "../shared/constants.ts";
 import { addDaysToDateStr, getMonthKeyForWeek } from "../shared/dates.ts";
 import type {
   Activity,
@@ -444,17 +445,19 @@ export async function buildPublicBoard(
   const children: ChildWeekSummary[] = [];
   for (const cRow of childRows) {
     const taskRows = await getTasksForChildReadOnly(db, cRow.id, weekStart);
-    const tasks: BoardTask[] = taskRows.map((t) => ({
-      id: t.id,
-      childId: t.child_id,
-      weekStart: t.week_start,
-      activityId: t.activity_id,
-      title: t.title_snapshot,
-      category: t.category as CategoryKey,
-      icon: t.icon,
-      sortOrder: t.sort_order,
-      earnedDays: (starsByTask.get(t.id) ?? []).sort((a, b) => a - b),
-    }));
+    const tasks: BoardTask[] = sortByCategoryOrder(
+      taskRows.map((t) => ({
+        id: t.id,
+        childId: t.child_id,
+        weekStart: t.week_start,
+        activityId: t.activity_id,
+        title: t.title_snapshot,
+        category: t.category as CategoryKey,
+        icon: t.icon,
+        sortOrder: t.sort_order,
+        earnedDays: (starsByTask.get(t.id) ?? []).sort((a, b) => a - b),
+      }))
+    );
 
     const weekGridStars = tasks.reduce((sum, t) => sum + t.earnedDays.length, 0);
     const childBonus = bonusByChild.get(cRow.id) ?? [];

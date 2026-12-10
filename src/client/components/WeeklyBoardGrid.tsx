@@ -378,18 +378,21 @@ export function WeeklyBoardGrid({
                           <div className="inline-flex items-center gap-0.5">
                             <button
                               type="button"
-                              disabled={idx === 0}
+                              disabled={idx === 0 || tasks[idx - 1].category !== task.category}
                               onClick={() => onMoveTask?.(idx, -1)}
-                              title="Sposta su"
+                              title="Sposta su nella categoria"
                               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-25 cursor-pointer disabled:cursor-default"
                             >
                               <ArrowUp className="w-3.5 h-3.5" />
                             </button>
                             <button
                               type="button"
-                              disabled={idx === tasks.length - 1}
+                              disabled={
+                                idx === tasks.length - 1 ||
+                                tasks[idx + 1].category !== task.category
+                              }
                               onClick={() => onMoveTask?.(idx, 1)}
-                              title="Sposta giù"
+                              title="Sposta giù nella categoria"
                               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-25 cursor-pointer disabled:cursor-default"
                             >
                               <ArrowDown className="w-3.5 h-3.5" />
