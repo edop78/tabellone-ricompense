@@ -323,7 +323,7 @@ export function AdminSettingsTab({
               Account Genitori ({parents.length})
             </h2>
             <p className="text-xs text-slate-500">
-              Aggiungi un secondo genitore per gestire insieme il tabellone
+              Aggiungi un secondo genitore con semplice username (o email) e password
             </p>
           </div>
         </div>
@@ -334,15 +334,16 @@ export function AdminSettingsTab({
             required
             value={newParentName}
             onChange={(e) => setNewParentName(e.target.value)}
-            placeholder="Nome (es. Papà)"
+            placeholder="Nome (es. Mamma)"
             className="sm:col-span-3 px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
           />
           <input
-            type="email"
+            type="text"
             required
+            minLength={3}
             value={newParentEmail}
             onChange={(e) => setNewParentEmail(e.target.value)}
-            placeholder="Email"
+            placeholder="Username o Email (es. mamma)"
             className="sm:col-span-4 px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
           />
           <input

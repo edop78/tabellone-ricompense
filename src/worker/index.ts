@@ -178,18 +178,18 @@ export function createApp() {
   });
 
   app.post("/api/auth/login", async (c) => {
-    const body = await c.req.json<{ email?: string; password?: string }>();
-    const email = (body.email ?? "").trim().toLowerCase();
+    const body = await c.req.json<{ email?: string; identifier?: string; password?: string }>();
+    const identifier = (body.identifier ?? body.email ?? "").trim().toLowerCase();
     const password = body.password ?? "";
 
-    if (!email || !password) {
-      return c.json({ error: "Email e password sono obbligatorie." }, 400);
+    if (!identifier || !password) {
+      return c.json({ error: "Email/username e password sono obbligatori." }, 400);
     }
 
     const row = await c.env.DB.prepare(
       `SELECT id, name, email, password_hash, created_at FROM parents WHERE email = ?`
     )
-      .bind(email)
+      .bind(identifier)
       .first<{
         id: string;
         name: string;
@@ -292,23 +292,31 @@ export function createApp() {
 
   // Parents management (same family)
   app.post("/api/admin/parents", async (c) => {
-    const body = await c.req.json<{ name?: string; email?: string; password?: string }>();
+    const body = await c.req.json<{
+      name?: string;
+      email?: string;
+      username?: string;
+      password?: string;
+    }>();
     const name = (body.name ?? "").trim();
-    const email = (body.email ?? "").trim().toLowerCase();
+    const identifier = (body.username ?? body.email ?? "").trim().toLowerCase();
     const password = body.password ?? "";
 
-    if (!name || !email.includes("@") || password.length < 6) {
+    if (!name || identifier.length < 3 || /\s/.test(identifier) || password.length < 6) {
       return c.json(
-        { error: "Inserisci nome, email valida e password di almeno 6 caratteri." },
+        {
+          error:
+            "Inserisci nome, username (min 3 caratteri, senza spazi) o email e password di almeno 6 caratteri.",
+        },
         400
       );
     }
 
     const existing = await c.env.DB.prepare(`SELECT id FROM parents WHERE email = ?`)
-      .bind(email)
+      .bind(identifier)
       .first<{ id: string }>();
     if (existing) {
-      return c.json({ error: "Esiste già un account genitore con questa email." }, 409);
+      return c.json({ error: "Esiste già un account genitore con questo username o email." }, 409);
     }
 
     const id = generateId("par");
@@ -316,10 +324,10 @@ export function createApp() {
     await c.env.DB.prepare(
       `INSERT INTO parents (id, name, email, password_hash) VALUES (?, ?, ?, ?)`
     )
-      .bind(id, name, email, passwordHash)
+      .bind(id, name, identifier, passwordHash)
       .run();
 
-    return c.json({ id, name, email }, 201);
+    return c.json({ id, name, email: identifier }, 201);
   });
 
   app.post("/api/admin/auth/change-password", async (c) => {
