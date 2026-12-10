@@ -25,4 +25,23 @@ describe("board task category sorting", () => {
       "sera",
     ]);
   });
+
+  it("groups manually added activities (high sortOrder) together with their category", () => {
+    const input: Array<{ title: string; category: CategoryKey; sortOrder: number }> = [
+      { title: "Lavarmi i denti", category: "mattina", sortOrder: 1 },
+      { title: "Mangiare le verdure", category: "pasti", sortOrder: 11 },
+      { title: "Andare a letto presto", category: "sera", sortOrder: 33 },
+      { title: "Preparare lo zaino (custom)", category: "mattina", sortOrder: 85 },
+      { title: "Bere tisana (custom)", category: "sera", sortOrder: 86 },
+    ];
+
+    const sorted = sortByCategoryOrder(input);
+    expect(sorted.map((t) => t.title)).toEqual([
+      "Lavarmi i denti",
+      "Preparare lo zaino (custom)",
+      "Mangiare le verdure",
+      "Andare a letto presto",
+      "Bere tisana (custom)",
+    ]);
+  });
 });

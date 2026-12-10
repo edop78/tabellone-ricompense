@@ -534,6 +534,6 @@ export async function buildAdminBoard(
       email: p.email,
       createdAt: p.created_at,
     })),
-    activities: activityRows.map(mapActivity),
+    activities: sortByCategoryOrder(activityRows.map(mapActivity)),
   };
 }
