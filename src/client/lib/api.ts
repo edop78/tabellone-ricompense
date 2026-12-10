@@ -98,6 +98,8 @@ export const api = {
     colorKey: ChildColorKey;
     weeklyGoalStars: number;
     weeklyRewardText: string;
+    monthlyGoalStars: number;
+    monthlyRewardText: string;
     weekStart: string;
     starterPreset?: boolean;
   }) =>
@@ -114,6 +116,8 @@ export const api = {
       colorKey: ChildColorKey;
       weeklyGoalStars: number;
       weeklyRewardText: string;
+      monthlyGoalStars: number;
+      monthlyRewardText: string;
     }>
   ) =>
     request<{ ok: boolean }>(`/api/admin/children/${encodeURIComponent(id)}`, {
@@ -182,6 +186,18 @@ export const api = {
     request<{ ok: boolean }>("/api/admin/weekly-goal/claim", {
       method: "DELETE",
       body: JSON.stringify({ childId, weekStart }),
+    }),
+
+  claimMonthlyGoal: (childId: string, monthKey: string) =>
+    request<{ ok: boolean }>("/api/admin/monthly-goal/claim", {
+      method: "POST",
+      body: JSON.stringify({ childId, monthKey }),
+    }),
+
+  unclaimMonthlyGoal: (childId: string, monthKey: string) =>
+    request<{ ok: boolean }>("/api/admin/monthly-goal/claim", {
+      method: "DELETE",
+      body: JSON.stringify({ childId, monthKey }),
     }),
 
   createActivity: (payload: { title: string; category: CategoryKey; icon: string }) =>

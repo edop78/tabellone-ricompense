@@ -104,3 +104,37 @@ export function formatWeekRangeLabel(weekStart: string): string {
   }
   return `${first.formattedDate} ${firstYear} – ${last.formattedDate} ${lastYear}`;
 }
+
+const MONTH_FULL = [
+  "Gennaio",
+  "Febbraio",
+  "Marzo",
+  "Aprile",
+  "Maggio",
+  "Giugno",
+  "Luglio",
+  "Agosto",
+  "Settembre",
+  "Ottobre",
+  "Novembre",
+  "Dicembre",
+] as const;
+
+export function addDaysToDateStr(dateStr: string, days: number): string {
+  const { year, month, day } = parseDateParts(dateStr);
+  const utc = new Date(Date.UTC(year, month - 1, day + days, 12, 0, 0));
+  return formatUtcNoonDate(utc.getTime());
+}
+
+/** ISO-8601 month (YYYY-MM) determined by the Thursday of the given week */
+export function getMonthKeyForWeek(weekStart: string): string {
+  const thursday = addDaysToDateStr(normalizeToMonday(weekStart), 3);
+  return thursday.slice(0, 7);
+}
+
+export function formatMonthLabel(monthKey: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
+  if (!match) return monthKey;
+  const monthIdx = Number(match[2]) - 1;
+  return `${MONTH_FULL[monthIdx] ?? match[2]} ${match[1]}`;
+}

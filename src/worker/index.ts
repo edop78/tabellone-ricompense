@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { getCurrentWeekStart, normalizeToMonday } from "../shared/dates.ts";
+import { getCurrentWeekStart, getMonthKeyForWeek, normalizeToMonday } from "../shared/dates.ts";
 import type { CategoryKey, ChildColorKey, ParentUser } from "../shared/types.ts";
 import {
   buildAdminBoard,
@@ -364,6 +364,8 @@ export function createApp() {
       colorKey?: ChildColorKey;
       weeklyGoalStars?: number;
       weeklyRewardText?: string;
+      monthlyGoalStars?: number;
+      monthlyRewardText?: string;
       weekStart?: string;
       starterPreset?: boolean;
     }>();
@@ -380,6 +382,9 @@ export function createApp() {
     const weeklyGoalStars = Math.max(1, Math.min(200, Number(body.weeklyGoalStars ?? 25) || 25));
     const weeklyRewardText =
       (body.weeklyRewardText ?? "Sorpresa della settimana").trim() || "Sorpresa della settimana";
+    const monthlyGoalStars = Math.max(1, Math.min(1000, Number(body.monthlyGoalStars ?? 100) || 100));
+    const monthlyRewardText =
+      (body.monthlyRewardText ?? "Grande premio del mese").trim() || "Grande premio del mese";
 
     const maxOrder = await c.env.DB.prepare(
       `SELECT COALESCE(MAX(sort_order), -1) AS max_ord FROM children`
@@ -387,10 +392,20 @@ export function createApp() {
 
     const id = generateId("ch");
     await c.env.DB.prepare(
-      `INSERT INTO children (id, name, avatar, color_key, weekly_goal_stars, weekly_reward_text, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO children (id, name, avatar, color_key, weekly_goal_stars, weekly_reward_text, monthly_goal_stars, monthly_reward_text, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-      .bind(id, name, avatar, colorKey, weeklyGoalStars, weeklyRewardText, (maxOrder?.max_ord ?? -1) + 1)
+      .bind(
+        id,
+        name,
+        avatar,
+        colorKey,
+        weeklyGoalStars,
+        weeklyRewardText,
+        monthlyGoalStars,
+        monthlyRewardText,
+        (maxOrder?.max_ord ?? -1) + 1
+      )
       .run();
 
     if (body.starterPreset !== false) {
@@ -409,6 +424,8 @@ export function createApp() {
       colorKey?: ChildColorKey;
       weeklyGoalStars?: number;
       weeklyRewardText?: string;
+      monthlyGoalStars?: number;
+      monthlyRewardText?: string;
     }>();
 
     const existing = await c.env.DB.prepare(`SELECT id FROM children WHERE id = ? AND active = 1`)
@@ -442,6 +459,14 @@ export function createApp() {
     if (body.weeklyRewardText !== undefined) {
       updates.push("weekly_reward_text = ?");
       values.push(body.weeklyRewardText.trim() || "Sorpresa della settimana");
+    }
+    if (body.monthlyGoalStars !== undefined) {
+      updates.push("monthly_goal_stars = ?");
+      values.push(Math.max(1, Math.min(1000, Number(body.monthlyGoalStars) || 100)));
+    }
+    if (body.monthlyRewardText !== undefined) {
+      updates.push("monthly_reward_text = ?");
+      values.push(body.monthlyRewardText.trim() || "Grande premio del mese");
     }
 
     if (updates.length > 0) {
@@ -656,6 +681,59 @@ export function createApp() {
       `DELETE FROM weekly_goal_claims WHERE child_id = ? AND week_start = ?`
     )
       .bind(childId, weekStart)
+      .run();
+
+    return c.json({ ok: true });
+  });
+
+  // Monthly goal claim
+  app.post("/api/admin/monthly-goal/claim", async (c) => {
+    const body = await c.req.json<{ childId?: string; monthKey?: string; weekStart?: string }>();
+    const childId = body.childId ?? "";
+    const monthKey =
+      body.monthKey && /^\d{4}-\d{2}$/.test(body.monthKey)
+        ? body.monthKey
+        : getMonthKeyForWeek(parseWeekParam(body.weekStart));
+
+    const child = await c.env.DB.prepare(
+      `SELECT id, monthly_goal_stars, monthly_reward_text FROM children WHERE id = ? AND active = 1`
+    )
+      .bind(childId)
+      .first<{ id: string; monthly_goal_stars: number; monthly_reward_text: string }>();
+
+    if (!child) {
+      return c.json({ error: "Bambino non trovato." }, 404);
+    }
+
+    await c.env.DB.prepare(
+      `INSERT INTO monthly_goal_claims (id, child_id, month_key, goal_stars, reward_text)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(child_id, month_key) DO NOTHING`
+    )
+      .bind(
+        generateId("mgc"),
+        childId,
+        monthKey,
+        child.monthly_goal_stars,
+        child.monthly_reward_text
+      )
+      .run();
+
+    return c.json({ ok: true });
+  });
+
+  app.delete("/api/admin/monthly-goal/claim", async (c) => {
+    const body = await c.req.json<{ childId?: string; monthKey?: string; weekStart?: string }>();
+    const childId = body.childId ?? "";
+    const monthKey =
+      body.monthKey && /^\d{4}-\d{2}$/.test(body.monthKey)
+        ? body.monthKey
+        : getMonthKeyForWeek(parseWeekParam(body.weekStart));
+
+    await c.env.DB.prepare(
+      `DELETE FROM monthly_goal_claims WHERE child_id = ? AND month_key = ?`
+    )
+      .bind(childId, monthKey)
       .run();
 
     return c.json({ ok: true });

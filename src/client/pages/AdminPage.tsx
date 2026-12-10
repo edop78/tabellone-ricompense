@@ -128,6 +128,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
         tasks: nextTasks,
         weekGridStars: Math.max(0, summary.weekGridStars + delta),
         weekTotalStars: Math.max(0, summary.weekTotalStars + delta),
+        monthTotalStars: Math.max(0, summary.monthTotalStars + delta),
         totalEarnedStars: totalEarned,
         availableStars: Math.max(0, totalEarned - summary.totalSpentStars),
       };
@@ -189,6 +190,8 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
     colorKey: ChildColorKey;
     weeklyGoalStars: number;
     weeklyRewardText: string;
+    monthlyGoalStars: number;
+    monthlyRewardText: string;
     starterPreset?: boolean;
   }) {
     if (editingChild) {
@@ -227,6 +230,16 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
       await api.unclaimWeeklyGoal(selectedSummary.child.id, weekStart);
     } else {
       await api.claimWeeklyGoal(selectedSummary.child.id, weekStart);
+    }
+    await loadAdminBoard();
+  }
+
+  async function handleToggleMonthlyClaim(currentlyClaimed: boolean) {
+    if (!selectedSummary) return;
+    if (currentlyClaimed) {
+      await api.unclaimMonthlyGoal(selectedSummary.child.id, selectedSummary.monthKey);
+    } else {
+      await api.claimMonthlyGoal(selectedSummary.child.id, selectedSummary.monthKey);
     }
     await loadAdminBoard();
   }
@@ -450,6 +463,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
                   onOpenBonusModal={() => setBonusModalOpen(true)}
                   onDeleteBonus={(id) => void handleDeleteBonus(id)}
                   onToggleWeeklyClaim={(claimed) => void handleToggleWeeklyClaim(claimed)}
+                  onToggleMonthlyClaim={(claimed) => void handleToggleMonthlyClaim(claimed)}
                 />
               )
             )}

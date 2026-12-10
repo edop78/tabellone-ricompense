@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, Award, Plus, Sparkles, Trash2, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, Award, CalendarDays, Plus, Sparkles, Trash2, Trophy } from "lucide-react";
 import { CATEGORIES, CHILD_COLORS } from "../../shared/constants.ts";
-import { getWeekDays } from "../../shared/dates.ts";
+import { formatMonthLabel, getWeekDays } from "../../shared/dates.ts";
 import type { ChildWeekSummary } from "../../shared/types.ts";
 import { IconBadge } from "./IconBadge.tsx";
 import { StarToken } from "./StarToken.tsx";
@@ -16,6 +16,7 @@ interface WeeklyBoardGridProps {
   onOpenBonusModal?: () => void;
   onDeleteBonus?: (bonusId: string) => void;
   onToggleWeeklyClaim?: (currentlyClaimed: boolean) => void;
+  onToggleMonthlyClaim?: (currentlyClaimed: boolean) => void;
 }
 
 function getTodayDateStr(): string {
@@ -37,17 +38,32 @@ export function WeeklyBoardGrid({
   onOpenBonusModal,
   onDeleteBonus,
   onToggleWeeklyClaim,
+  onToggleMonthlyClaim,
 }: WeeklyBoardGridProps) {
   const days = getWeekDays(weekStart);
   const todayStr = getTodayDateStr();
-  const { child, tasks, bonusStars, weekTotalStars, weeklyGoalClaimedAt, availableStars } =
-    summary;
+  const {
+    child,
+    tasks,
+    bonusStars,
+    weekTotalStars,
+    weeklyGoalClaimedAt,
+    monthKey,
+    monthTotalStars,
+    monthlyGoalClaimedAt,
+    availableStars,
+  } = summary;
   const colorMeta = CHILD_COLORS[child.colorKey] ?? CHILD_COLORS.amber;
   const goalPct = Math.min(
     100,
     Math.round((weekTotalStars / Math.max(1, child.weeklyGoalStars)) * 100)
   );
   const goalReached = weekTotalStars >= child.weeklyGoalStars;
+  const monthlyGoalPct = Math.min(
+    100,
+    Math.round((monthTotalStars / Math.max(1, child.monthlyGoalStars)) * 100)
+  );
+  const monthlyGoalReached = monthTotalStars >= child.monthlyGoalStars;
 
   const dailyCounts = days.map((d) =>
     tasks.reduce((acc, task) => acc + (task.earnedDays.includes(d.index) ? 1 : 0), 0)
@@ -88,68 +104,136 @@ export function WeeklyBoardGrid({
           </div>
         </div>
 
-        {/* Yellow Weekly Goal & Reward Plaque (inspired by physical board) */}
-        <div className="lg:col-span-8 rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-200 px-4 py-3 shadow-md border-2 border-amber-400 flex flex-col justify-between gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-900">
-                <Trophy className="w-5 h-5" />
+        {/* Weekly + Monthly Goal Plaques */}
+        <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-3">
+          {/* Yellow Weekly Goal & Reward Plaque */}
+          <div className="rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-200 px-4 py-3 shadow-md border-2 border-amber-400 flex flex-col justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-900 shrink-0">
+                  <Trophy className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-900/75">
+                    Obiettivo Settimanale
+                  </div>
+                  <div className="font-display text-sm sm:text-base font-bold text-amber-950 leading-tight truncate">
+                    {weekTotalStars} / {child.weeklyGoalStars} ⭐ — {child.weeklyRewardText}
+                  </div>
+                </div>
               </div>
-              <div>
-                <div className="text-xs font-extrabold uppercase tracking-wider text-amber-900/75">
-                  Obiettivo Settimanale
-                </div>
-                <div className="font-display text-base sm:text-lg font-bold text-amber-950 leading-tight">
-                  {weekTotalStars} / {child.weeklyGoalStars} ⭐ — {child.weeklyRewardText}
-                </div>
+
+              <div className="flex items-center gap-2">
+                {weeklyGoalClaimedAt ? (
+                  <button
+                    type="button"
+                    disabled={!isAdmin}
+                    onClick={() => onToggleWeeklyClaim?.(true)}
+                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm ${
+                      isAdmin ? "hover:bg-emerald-700 cursor-pointer" : "cursor-default"
+                    }`}
+                    title={isAdmin ? "Clicca per annullare la consegna" : undefined}
+                  >
+                    <Award className="w-3.5 h-3.5" />
+                    Consegnato!
+                  </button>
+                ) : goalReached ? (
+                  isAdmin ? (
+                    <button
+                      type="button"
+                      onClick={() => onToggleWeeklyClaim?.(false)}
+                      className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm cursor-pointer animate-pulse"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Segna consegnato
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Raggiunto!
+                    </span>
+                  )
+                ) : (
+                  <span className="rounded-xl bg-white/75 px-2.5 py-1 text-[11px] font-extrabold text-amber-900">
+                    -{child.weeklyGoalStars - weekTotalStars} ⭐
+                  </span>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              {weeklyGoalClaimedAt ? (
-                <button
-                  type="button"
-                  disabled={!isAdmin}
-                  onClick={() => onToggleWeeklyClaim?.(true)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold bg-emerald-600 text-white shadow-sm ${
-                    isAdmin ? "hover:bg-emerald-700 cursor-pointer" : "cursor-default"
-                  }`}
-                  title={isAdmin ? "Clicca per annullare la consegna" : undefined}
-                >
-                  <Award className="w-4 h-4" />
-                  Premio consegnato!
-                </button>
-              ) : goalReached ? (
-                isAdmin ? (
-                  <button
-                    type="button"
-                    onClick={() => onToggleWeeklyClaim?.(false)}
-                    className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm cursor-pointer animate-pulse"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                    Obiettivo raggiunto! Segna consegnato
-                  </button>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold bg-emerald-600 text-white shadow-sm">
-                    <Sparkles className="w-4 h-4" />
-                    Obiettivo raggiunto!
-                  </span>
-                )
-              ) : (
-                <span className="rounded-xl bg-white/75 px-3 py-1 text-xs font-extrabold text-amber-900">
-                  Mancano {child.weeklyGoalStars - weekTotalStars} ⭐
-                </span>
-              )}
+            <div className="w-full h-2.5 rounded-full bg-amber-100/90 overflow-hidden border border-amber-400/60">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  goalReached ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+                style={{ width: `${goalPct}%` }}
+              />
             </div>
           </div>
 
-          <div className="w-full h-3 rounded-full bg-amber-100/90 overflow-hidden border border-amber-400/60">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                goalReached ? "bg-emerald-500" : "bg-amber-500"
-              }`}
-              style={{ width: `${goalPct}%` }}
-            />
+          {/* Monthly Goal & Reward Plaque */}
+          <div className="rounded-2xl bg-gradient-to-r from-violet-100 via-fuchsia-50 to-indigo-100 px-4 py-3 shadow-md border-2 border-violet-300 flex flex-col justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-violet-600/15 flex items-center justify-center text-violet-800 shrink-0">
+                  <CalendarDays className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-violet-800/80">
+                    Premio Mensile · {formatMonthLabel(monthKey)}
+                  </div>
+                  <div className="font-display text-sm sm:text-base font-bold text-violet-950 leading-tight truncate">
+                    {monthTotalStars} / {child.monthlyGoalStars} ⭐ — {child.monthlyRewardText}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {monthlyGoalClaimedAt ? (
+                  <button
+                    type="button"
+                    disabled={!isAdmin}
+                    onClick={() => onToggleMonthlyClaim?.(true)}
+                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm ${
+                      isAdmin ? "hover:bg-emerald-700 cursor-pointer" : "cursor-default"
+                    }`}
+                    title={isAdmin ? "Clicca per annullare la consegna" : undefined}
+                  >
+                    <Award className="w-3.5 h-3.5" />
+                    Consegnato!
+                  </button>
+                ) : monthlyGoalReached ? (
+                  isAdmin ? (
+                    <button
+                      type="button"
+                      onClick={() => onToggleMonthlyClaim?.(false)}
+                      className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm cursor-pointer animate-pulse"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Segna consegnato
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Raggiunto!
+                    </span>
+                  )
+                ) : (
+                  <span className="rounded-xl bg-white/85 px-2.5 py-1 text-[11px] font-extrabold text-violet-900">
+                    -{child.monthlyGoalStars - monthTotalStars} ⭐
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="w-full h-2.5 rounded-full bg-violet-200/70 overflow-hidden border border-violet-300">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  monthlyGoalReached ? "bg-emerald-500" : "bg-violet-600"
+                }`}
+                style={{ width: `${monthlyGoalPct}%` }}
+              />
+            </div>
           </div>
         </div>
       </div>

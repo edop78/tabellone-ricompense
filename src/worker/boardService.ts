@@ -1,3 +1,4 @@
+import { addDaysToDateStr, getMonthKeyForWeek } from "../shared/dates.ts";
 import type {
   Activity,
   AdminBoardResponse,
@@ -22,6 +23,8 @@ interface ChildRow {
   color_key: string;
   weekly_goal_stars: number;
   weekly_reward_text: string;
+  monthly_goal_stars: number;
+  monthly_reward_text: string;
   sort_order: number;
   active: number;
 }
@@ -105,6 +108,8 @@ function mapChild(row: ChildRow): ChildProfile {
     colorKey: row.color_key as ChildColorKey,
     weeklyGoalStars: row.weekly_goal_stars,
     weeklyRewardText: row.weekly_reward_text,
+    monthlyGoalStars: row.monthly_goal_stars,
+    monthlyRewardText: row.monthly_reward_text,
     sortOrder: row.sort_order,
     active: row.active === 1,
   };
@@ -293,9 +298,15 @@ export async function buildPublicBoard(
     .prepare(`SELECT family_name, public_token FROM family_settings WHERE id = 1`)
     .first<{ family_name: string; public_token: string }>();
 
+  const monthKey = getMonthKeyForWeek(weekStart);
+  const monthPrefix = `${monthKey}-`;
+  const monthQueryStart = addDaysToDateStr(`${monthKey}-01`, -7);
+  const monthQueryEnd = addDaysToDateStr(`${monthKey}-28`, 7);
+
   const { results: childRows } = await db
     .prepare(
-      `SELECT id, name, avatar, color_key, weekly_goal_stars, weekly_reward_text, sort_order, active
+      `SELECT id, name, avatar, color_key, weekly_goal_stars, weekly_reward_text,
+              monthly_goal_stars, monthly_reward_text, sort_order, active
        FROM children
        WHERE active = 1
        ORDER BY sort_order ASC, created_at ASC`
@@ -312,6 +323,9 @@ export async function buildPublicBoard(
     { results: starRows },
     { results: bonusRows },
     { results: claimRows },
+    { results: monthlyClaimRows },
+    { results: monthStarRows },
+    { results: monthBonusRows },
     { results: gridTotals },
     { results: bonusTotals },
     { results: spentTotals },
@@ -333,6 +347,24 @@ export async function buildPublicBoard(
       .prepare(`SELECT child_id, claimed_at FROM weekly_goal_claims WHERE week_start = ?`)
       .bind(weekStart)
       .all<WeeklyGoalClaimRow>(),
+    db
+      .prepare(`SELECT child_id, claimed_at FROM monthly_goal_claims WHERE month_key = ?`)
+      .bind(monthKey)
+      .all<WeeklyGoalClaimRow>(),
+    db
+      .prepare(
+        `SELECT child_id, week_start, day_index FROM star_entries
+         WHERE week_start >= ? AND week_start <= ?`
+      )
+      .bind(monthQueryStart, monthQueryEnd)
+      .all<{ child_id: string; week_start: string; day_index: number }>(),
+    db
+      .prepare(
+        `SELECT child_id, week_start, stars FROM bonus_stars
+         WHERE week_start >= ? AND week_start <= ?`
+      )
+      .bind(monthQueryStart, monthQueryEnd)
+      .all<{ child_id: string; week_start: string; stars: number }>(),
     db
       .prepare(`SELECT child_id, COUNT(*) AS cnt FROM star_entries GROUP BY child_id`)
       .all<{ child_id: string; cnt: number }>(),
@@ -387,6 +419,24 @@ export async function buildPublicBoard(
     claimByChild.set(cl.child_id, cl.claimed_at);
   }
 
+  const monthlyClaimByChild = new Map<string, string>();
+  for (const cl of monthlyClaimRows) {
+    monthlyClaimByChild.set(cl.child_id, cl.claimed_at);
+  }
+
+  const monthStarsByChild = new Map<string, number>();
+  for (const s of monthStarRows) {
+    const exactDate = addDaysToDateStr(s.week_start, s.day_index);
+    if (exactDate.startsWith(monthPrefix)) {
+      monthStarsByChild.set(s.child_id, (monthStarsByChild.get(s.child_id) ?? 0) + 1);
+    }
+  }
+  for (const b of monthBonusRows) {
+    if (getMonthKeyForWeek(b.week_start) === monthKey) {
+      monthStarsByChild.set(b.child_id, (monthStarsByChild.get(b.child_id) ?? 0) + b.stars);
+    }
+  }
+
   const gridTotalMap = new Map(gridTotals.map((r) => [r.child_id, r.cnt]));
   const bonusTotalMap = new Map(bonusTotals.map((r) => [r.child_id, r.total]));
   const spentTotalMap = new Map(spentTotals.map((r) => [r.child_id, r.total]));
@@ -420,6 +470,9 @@ export async function buildPublicBoard(
       weekBonusStars,
       weekTotalStars: weekGridStars + weekBonusStars,
       weeklyGoalClaimedAt: claimByChild.get(cRow.id) ?? null,
+      monthKey,
+      monthTotalStars: monthStarsByChild.get(cRow.id) ?? 0,
+      monthlyGoalClaimedAt: monthlyClaimByChild.get(cRow.id) ?? null,
       totalEarnedStars,
       totalSpentStars,
       availableStars: Math.max(0, totalEarnedStars - totalSpentStars),

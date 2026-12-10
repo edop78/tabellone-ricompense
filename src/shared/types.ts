@@ -38,6 +38,8 @@ export interface ChildProfile {
   colorKey: ChildColorKey;
   weeklyGoalStars: number;
   weeklyRewardText: string;
+  monthlyGoalStars: number;
+  monthlyRewardText: string;
   sortOrder: number;
   active: boolean;
 }
@@ -72,6 +74,9 @@ export interface ChildWeekSummary {
   weekBonusStars: number;
   weekTotalStars: number;
   weeklyGoalClaimedAt: string | null;
+  monthKey: string;
+  monthTotalStars: number;
+  monthlyGoalClaimedAt: string | null;
   /** Lifetime stats across all weeks */
   totalEarnedStars: number;
   totalSpentStars: number;

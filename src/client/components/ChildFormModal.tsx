@@ -13,6 +13,8 @@ interface ChildFormModalProps {
     colorKey: ChildColorKey;
     weeklyGoalStars: number;
     weeklyRewardText: string;
+    monthlyGoalStars: number;
+    monthlyRewardText: string;
     starterPreset?: boolean;
   }) => Promise<void>;
 }
@@ -28,6 +30,8 @@ export function ChildFormModal({
   const [colorKey, setColorKey] = useState<ChildColorKey>("amber");
   const [weeklyGoalStars, setWeeklyGoalStars] = useState(25);
   const [weeklyRewardText, setWeeklyRewardText] = useState("Sorpresa della settimana");
+  const [monthlyGoalStars, setMonthlyGoalStars] = useState(100);
+  const [monthlyRewardText, setMonthlyRewardText] = useState("Grande premio del mese");
   const [starterPreset, setStarterPreset] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -38,12 +42,16 @@ export function ChildFormModal({
       setColorKey(editingChild.colorKey);
       setWeeklyGoalStars(editingChild.weeklyGoalStars);
       setWeeklyRewardText(editingChild.weeklyRewardText);
+      setMonthlyGoalStars(editingChild.monthlyGoalStars);
+      setMonthlyRewardText(editingChild.monthlyRewardText);
     } else {
       setName("");
       setAvatar("🐼");
       setColorKey("amber");
       setWeeklyGoalStars(25);
       setWeeklyRewardText("Sorpresa della settimana");
+      setMonthlyGoalStars(100);
+      setMonthlyRewardText("Grande premio del mese");
       setStarterPreset(true);
     }
   }, [editingChild, open]);
@@ -61,6 +69,8 @@ export function ChildFormModal({
         colorKey,
         weeklyGoalStars,
         weeklyRewardText: weeklyRewardText.trim() || "Sorpresa della settimana",
+        monthlyGoalStars,
+        monthlyRewardText: monthlyRewardText.trim() || "Grande premio del mese",
         starterPreset: editingChild ? undefined : starterPreset,
       });
       onClose();
@@ -153,7 +163,7 @@ export function ChildFormModal({
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-extrabold uppercase tracking-wide text-slate-600 mb-1">
-                Obiettivo ⭐
+                Obiettivo sett. ⭐
               </label>
               <input
                 type="number"
@@ -175,6 +185,36 @@ export function ChildFormModal({
                 value={weeklyRewardText}
                 onChange={(e) => setWeeklyRewardText(e.target.value)}
                 placeholder="Es. Pizza e film venerdì"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-extrabold uppercase tracking-wide text-slate-600 mb-1">
+                Obiettivo mese ⭐
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={1000}
+                required
+                value={monthlyGoalStars}
+                onChange={(e) => setMonthlyGoalStars(Number(e.target.value) || 100)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-xs font-extrabold uppercase tracking-wide text-slate-600 mb-1">
+                Premio mensile
+              </label>
+              <input
+                type="text"
+                required
+                value={monthlyRewardText}
+                onChange={(e) => setMonthlyRewardText(e.target.value)}
+                placeholder="Es. Gita al parco giochi / Gioco nuovo"
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
